@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spacecraft formation lab</title>
+<meta name="claude:search" content="Interactive 3D lab where four satellites turn into formation beside a rotating photorealistic Earth. Choose a target direction, change starting angles, spins, inertia and control gains, and the physics reruns at once. A button builds an augmented reality file of the current run for iPhone. Dark space scene with controls. Also: attitude control simulator, consensus, spacecraft pointing, AR satellites.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e1418;--deep:#04070a;--ink:#f1f5f3;--dim:#a9b7bd;--rule:#28353c;--go:#8ff0cf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 390px}
+.left{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--deep)}
+#stage{position:relative;flex:1;min-height:200px;overflow:hidden;cursor:grab;touch-action:pan-y}
+#stage:active{cursor:grabbing}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.head{position:absolute;inset:0 0 auto;padding:16px 20px;pointer-events:none;z-index:2;text-shadow:0 0 10px #000}
+h1{font-size:clamp(20px,2.1vw,30px);line-height:1.08;font-weight:600;margin:0 0 4px}
+#say{margin:0;max-width:34em}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;z-index:1;font-weight:500;font-size:15px;text-shadow:0 0 4px #000,0 0 8px #000;background:none;border:0;cursor:pointer;padding:8px}
+#wait{position:absolute;inset:auto 20px 20px;color:var(--dim)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 20px;border-top:1px solid var(--rule);background:var(--bg)}
+button.b,.btns button,.bar button{min-height:44px;padding:0 13px;border:1px solid #46575f;border-radius:4px;background:none;cursor:pointer}
+[aria-pressed=true]{background:var(--ink)!important;color:#0e1418;border-color:var(--ink)!important}
+button:disabled{opacity:.4;cursor:default}
+#play{min-width:84px;background:var(--ink);color:#0e1418;font-weight:600}
+#time{flex:1 1 140px;height:44px;accent-color:var(--ink);margin:0}
+#clock{font-variant-numeric:tabular-nums;min-width:4.4em;text-align:right}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.left{height:56vh;height:56dvh;min-height:380px;z-index:5}.bar{padding:6px 14px;gap:6px 10px}.head{padding:12px 14px}#say{font-size:14px;line-height:1.35}}
+</style>
+<div class="left">
+  <div id="stage">
+    <div class="head"><h1>Four spacecraft lock onto a target</h1><p id="say">Each one starts pointing a different way.</p></div>
+    <p id="wait">Loading Earth…</p>
+  </div>
+  <div class="bar"><button id="play">Play</button><input id="time" type="range" min="0" max="100" step="0.1" value="0" aria-label="Simulation time in seconds"><output id="clock">0.0 s</output></div>
+  <div class="bar" id="views"></div>
+</div>
+<style>
+aside{padding:18px 20px 28px;border-left:1px solid var(--rule);display:flex;flex-direction:column;gap:16px}
+@media(max-width:860px){aside{border:0}}
+aside h2{font-size:18px;font-weight:600;margin:0}
+aside p{margin:0;color:var(--dim);font-size:15px;line-height:1.45}
+#ar{display:block;width:100%;min-height:56px;border:0;border-radius:4px;background:var(--go);color:#06231a;font-weight:600;font-size:18px;cursor:pointer}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+#worst{font-size:46px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;min-width:2.6em}
+#out{color:var(--ink);font-weight:500}
+#c0{display:block;width:100%;height:130px;cursor:ew-resize;touch-action:pan-y}
+svg text{font:13px Barlow,"Segoe UI",sans-serif;fill:var(--dim)}
+.sec{display:flex;flex-direction:column;gap:9px;border-top:1px solid var(--rule);padding-top:15px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}.four{display:grid;grid-template-columns:repeat(4,1fr)}.two{display:grid;grid-template-columns:1fr 1fr}
+.f{display:grid;grid-template-columns:92px minmax(0,1fr) 74px;gap:10px;align-items:center;font-size:15px}
+.f input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--c,var(--ink))}
+.f input[type=number]{width:100%;height:42px;border:1px solid #46575f;border-radius:4px;background:var(--deep);padding:0 6px;font-size:16px;text-align:right;-moz-appearance:textfield;appearance:textfield}
+.f input::-webkit-inner-spin-button{display:none}
+.sub{font-size:15px;color:var(--dim);margin-top:4px}
+#warn{color:#ffd58a}#warn:empty,#arSay:empty,#pnote:empty{display:none}
+details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:18px}
+</style>
+<aside>
+  <div style="display:flex;flex-direction:column;gap:8px"><button id="ar">See it in my room</button><p id="arSay" role="status">On an iPhone, this turns the run you set up below into an AR scene.</p><p id="ready" hidden>If that button does nothing, <a href="spacecraft-and-earth.usdz" style="color:inherit">open the ready-made scene</a> instead.</p></div>
+  <div class="now"><div id="worst">0°</div><p id="worstT">Largest angle still to correct</p></div>
+  <svg id="c0" role="img" aria-label="Error in degrees over time"></svg>
+  <p id="out" aria-live="polite"></p>
+  <div class="btns two"><button id="reset">Reset everything</button><button id="undo" disabled>Undo</button></div>
+
+  <div class="sec"><h2>Target direction</h2><p>Every camera ends up pointing this way. The white arrows show the target.</p><div class="btns" id="aim"></div><div id="fA"></div><div id="fS"></div><p>Step angle is the roll from each spacecraft to the next around that direction. The paper uses 90°.</p></div>
+  <div class="sec"><h2>Earth</h2><p id="spin"></p><div class="btns" id="earth"></div></div>
+  <div class="sec"><h2>Try an experiment</h2><div class="btns" id="presets"></div><p id="pnote"></p></div>
+  <div class="sec"><h2>One spacecraft</h2><div class="btns four" id="pick"></div><button class="b" id="rand">Random starts for all four</button>
+    <div class="sub">Starting direction, rotation vector in rad</div><div id="fTh"></div>
+    <div class="sub">Starting spin, rad/s</div><div id="fW"></div>
+    <div class="sub">Inertia, kg·m² (larger turns slower)</div><div id="fJ"></div>
+    <div class="sub">Brake on its own spin</div><div id="fK"></div><p id="warn"></p></div>
+  <div class="sec"><h2>The whole group</h2><div id="fG"></div><div class="sub">Who shares data</div><div class="btns two" id="net"></div><div class="sub">Length of the run</div><div class="btns four" id="len"></div></div>
+  <details class="sec"><summary>Reshape the correction</summary><p>How hard a spacecraft corrects at error angle θ: b₁ sin θ + b₂ sin 2θ + b₃ sin 3θ.</p><div id="fB"></div></details>
+  <p class="sec">The control law is Butcher &amp; Mathavaraj (2025), <a href="https://doi.org/10.1007/s40295-025-00482-x" style="color:inherit">J. Astronaut. Sci. 72:5</a>, Eqs. 16–20. In the paper the group agrees on its own direction. Aiming at a chosen target is an extension added here: each spacecraft also follows a fixed target attitude, using the same law and gains. Only direction is simulated; positions, sizes and spacecraft models are illustrative.</p>
+  <p>Earth: NASA GIBS. Surface from Blue Marble Next Generation, clouds from NOAA-20 VIIRS on 22 September 2024 (cloud layer extracted and polar gaps filled), city lights from VIIRS 2012.</p>
+</aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="physics.js"></script>
+<script src="models.js"></script>
+<script src="ar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
